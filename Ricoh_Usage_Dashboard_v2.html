@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ricoh IM C2510 Usage Dashboard v2</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+.viz-root{
+  color-scheme:light;
+  --bg:#f6f7f9; --surface-1:#ffffff; --border:#e3e5e8;
+  --text-primary:#191919; --text-secondary:#666666; --grid:#ececec;
+  --series-1:#257de0; --series-2:#f47230; --series-3:#00b894;
+  --buf:#fff4ec; --accent:#1f4e78;
+}
+@media (prefers-color-scheme: dark){
+  :root:where(:not([data-theme="light"])) .viz-root{
+    color-scheme:dark;
+    --bg:#111111; --surface-1:#191919; --border:#2e2e2e;
+    --text-primary:#efefef; --text-secondary:#9c9c9c; --grid:#2a2a2a;
+    --series-1:#338ced; --series-2:#e76624; --series-3:#00a888;
+    --buf:#2a1d14; --accent:#84b9f3;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0}
+.viz-root{font-family:"Leelawadee UI","Tahoma","Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--text-primary);min-height:100vh;padding:24px}
+.wrap{max-width:1280px;margin:0 auto}
+h1{font-size:22px;margin:0 0 4px;color:var(--accent)}
+.sub{color:var(--text-secondary);font-size:13px;margin-bottom:18px}
+.card{background:var(--surface-1);border:1px solid var(--border);border-radius:10px;padding:16px 18px;margin-bottom:16px}
+.card h2{font-size:16px;margin:0 0 4px}
+.card .note{font-size:12px;color:var(--text-secondary);margin:0 0 12px}
+.controls{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end}
+.controls label{font-size:12px;color:var(--text-secondary);display:flex;flex-direction:column;gap:4px}
+.controls input{width:120px;padding:6px 8px;border:1px solid var(--border);border-radius:6px;background:var(--surface-1);color:var(--text-primary);font:inherit}
+.chips{display:flex;gap:6px}
+.chip{border:1px solid var(--border);background:var(--surface-1);color:var(--text-primary);padding:6px 14px;border-radius:999px;cursor:pointer;font:inherit;font-size:13px}
+.chip.on{background:var(--accent);border-color:var(--accent);color:var(--surface-1)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:16px}
+.kpi{background:var(--surface-1);border:1px solid var(--border);border-radius:10px;padding:14px 16px}
+.kpi .l{font-size:12px;color:var(--text-secondary)}
+.kpi .v{font-size:26px;font-weight:700;margin-top:4px;font-variant-numeric:tabular-nums}
+.kpi .s{font-size:12px;color:var(--text-secondary);margin-top:2px}
+.kpi.hl{border-color:var(--series-2);border-width:2px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:900px){.grid2{grid-template-columns:1fr}}
+.chartbox{position:relative;height:340px}
+table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+th.l{text-align:left}
+th,td{padding:7px 8px;border-bottom:1px solid var(--border);text-align:right;white-space:nowrap}
+th{font-weight:600;color:var(--text-secondary);font-size:12px;vertical-align:bottom;white-space:normal}
+td:first-child,th:first-child,td.l{text-align:left}
+tr.tot td{font-weight:700;border-top:2px solid var(--text-secondary)}
+td.buf,th.buf{background:var(--buf)}
+.scroll{overflow-x:auto}
+.dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:middle}
+.legend{display:flex;gap:16px;font-size:12px;color:var(--text-secondary);margin-bottom:6px}
+.explain{font-size:13px;line-height:1.7;color:var(--text-primary)}
+.explain li{margin-bottom:4px}
+.warn{font-size:12px;color:var(--text-secondary);border-left:3px solid var(--series-2);padding:6px 10px;margin-top:10px}
+</style>
+</head>
+<body>
+<div class="viz-root">
+<div class="wrap">
+  <h1>สรุปการใช้งานเครื่องถ่ายเอกสาร Ricoh IM C2510 — 9 เครื่อง</h1>
+  <div class="sub">ข้อมูลมิเตอร์สะสม 17/07/2026 – 09/12/2026 (ช่วงทดสอบ 17–31/07 รวมอยู่ด้วย) • ค่ารายเดือนและรายปีคำนวณจากค่าเฉลี่ยต่อวัน</div>
+
+  <div class="card">
+    <div class="controls">
+      <div><div style="font-size:12px;color:var(--text-secondary);margin-bottom:4px">บริษัท</div>
+        <div class="chips" id="chips"></div></div>
+      <label>ราคาขาวดำ (บาท/หน้า)<input id="rBW" type="number" step="0.01" value="0.22"></label>
+      <label>ราคาสี (บาท/หน้า)<input id="rC" type="number" step="0.01" value="2.20"></label>
+      <label>% เผื่อ<input id="buf" type="number" step="1" value="15"></label>
+      <label>ฟรีหน้าแรก / เครื่อง (ครั้งเดียว)<input id="free" type="number" step="100" value="5000"></label>
+      <label>ค่ากระดาษ (บาท/รีม)<input id="paper" type="number" step="1" placeholder="ยังไม่ระบุ"></label>
+    </div>
+  </div>
+
+  <div class="kpis" id="kpis"></div>
+
+  <div class="card">
+    <h2>สรุปตามบริษัท</h2>
+    <p class="note">คอลัมน์พื้นสีส้มคือค่าที่บวก % เผื่อแล้ว ใช้ตัวเลขนี้ตั้งงบประมาณ</p>
+    <div class="scroll"><table id="tComp"></table></div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h2>งบค่าพิมพ์ต่อปี (รวมเผื่อ) รายเครื่อง</h2>
+      <p class="note">หน่วย: บาท/ปี • สีของแท่งแสดงบริษัท</p>
+      <div class="legend" id="lg1"></div>
+      <div class="chartbox"><canvas id="c1"></canvas></div>
+    </div>
+    <div class="card">
+      <h2>เฉลี่ยหน้าต่อเดือน: ถ่ายเอกสาร vs สั่งพิมพ์</h2>
+      <p class="note">หน่วย: หน้า/เดือน (ยังไม่รวมเผื่อ)</p>
+      <div class="legend" id="lg2"></div>
+      <div class="chartbox"><canvas id="c2"></canvas></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>รายละเอียดรายเครื่อง</h2>
+    <p class="note">ขาวดำ / สี / แผ่น = ยอดสะสมจริงจากมิเตอร์ • เฉลี่ยต่อเดือน = ยอดสะสม ÷ จำนวนวันที่ใช้ × 30.42 • หน้าฟรีแบ่งเป็นขาวดำ/สีตามสัดส่วนการพิมพ์ของแต่ละเครื่อง • เริ่มใช้ 17/07/2026 (146 วัน) ยกเว้น 192.168.22.245 เริ่ม 21/07/2026 (142 วัน)</p>
+    <div class="scroll"><table id="tMach"></table></div>
+  </div>
+
+  <div class="card">
+    <h2>ประมาณการรายเดือน (หน้า)</h2>
+    <p class="note">มีมิเตอร์แค่รอบเดียว จึงกระจายตามจำนวนวันในแต่ละเดือน ทุกเดือนจึงใกล้เคียงกัน • ธ.ค. มีข้อมูลแค่ 1–9 ธ.ค.</p>
+    <div class="scroll"><table id="tMonth"></table></div>
+  </div>
+
+  <div class="card">
+    <h2>วิธีอ่านและข้อสังเกต</h2>
+    <ul class="explain">
+      <li><b>หน้า vs แผ่น:</b> ค่าเช่าคิดตาม "หน้า" (Total Counter) ส่วนกระดาษที่ต้องซื้อคิดตาม "แผ่น" ถ้าพิมพ์ 2 หน้า กระดาษ 1 แผ่นจะนับเป็น 2 หน้า และกระดาษ A3 นับเป็น 2 หน้า</li>
+      <li><b>192.168.22.248</b> ใช้งานประมาณ 1 ใน 3 ของทั้งหมด (เฉลี่ยราว 21,000 หน้า/เดือน) และแทบไม่พิมพ์ 2 หน้าเลย ถ้าตั้งค่าเริ่มต้นเป็น Duplex จะลดกระดาษได้มาก แต่ค่าพิมพ์ไม่ลด เพราะยังคิดตามจำนวนหน้า</li>
+      <li><b>งานสี</b> มีแค่ประมาณ 3% ของจำนวนหน้า แต่คิดเป็นราว 1 ใน 4 ของค่าใช้จ่าย เพราะราคาสูงกว่าขาวดำ 10 เท่า เครื่อง 192.168.4.245, 192.168.5.245 และ 192.168.7.244 พิมพ์สีมากที่สุด</li>
+      <li><b>ฟรี 5,000 หน้าแรกต่อเครื่อง (ครั้งเดียว):</b> ลดเฉพาะค่าพิมพ์สะสมที่ต้องจ่ายจริง ไม่เปลี่ยนจำนวนหน้า จำนวนแผ่น และงบรายเดือน/รายปี เพราะทุกเครื่องใช้หน้าฟรีหมดแล้ว ไม่รู้ว่า 5,000 หน้าแรกจริงเป็นขาวดำหรือสีเท่าไร จึงแบ่งตามสัดส่วนการพิมพ์ของแต่ละเครื่อง</li>
+      <li><b>% เผื่อ 15%</b> เผื่อไว้สำหรับช่วงงานพีคที่ยังไม่เห็นในข้อมูล 5 เดือนนี้ เช่น ปิดงบสิ้นปี ถ้าจดมิเตอร์ทุกสิ้นเดือน 3–6 เดือน จะคำนวณ % เผื่อจากความผันผวนจริงได้</li>
+    </ul>
+    <div class="warn">ตัวเลขนี้เป็นค่าประมาณจากค่าเฉลี่ย ช่วงทดสอบ (17–31/07) นับรวมด้วย ถ้าช่วงนั้นใช้น้อย ค่าเฉลี่ยจริงหลัง Go-live จะสูงกว่านี้เล็กน้อย</div>
+  </div>
+</div>
+</div>
+
+<script>
+const DATA = [{"company": "SC", "ip": "192.168.22.245", "serial": "9146R410017", "name": "IM C2510(192.168.22.50)", "start": "2026-07-21", "cFC": 5, "cBW": 7110, "c2C": 0, "pFC": 350, "pBW": 6451, "p2C": 1, "total": 13917, "sA3": 0, "sOth": 13781, "dA3": 0, "dOth": 68, "scFC": 87, "scBW": 22, "covCFC": 195, "covCBW": 30602, "covPFC": 4870, "covPBW": 21003, "covP2C": 2}, {"company": "SC", "ip": "192.168.22.246", "serial": "9146R310016", "name": "IM C2510(192.168.22.3)", "start": "2026-07-17", "cFC": 9, "cBW": 15143, "c2C": 0, "pFC": 577, "pBW": 8204, "p2C": 0, "total": 23933, "sA3": 32, "sOth": 18305, "dA3": 0, "dOth": 2782, "scFC": 647, "scBW": 460, "covCFC": 150, "covCBW": 54037, "covPFC": 14116, "covPBW": 44765, "covP2C": 0}, {"company": "SC", "ip": "192.168.22.247", "serial": "9146R410049", "name": "IM C2510(192.168.22.5)", "start": "2026-07-17", "cFC": 12, "cBW": 4833, "c2C": 0, "pFC": 543, "pBW": 6962, "p2C": 2, "total": 12352, "sA3": 8, "sOth": 10916, "dA3": 0, "dOth": 710, "scFC": 1300, "scBW": 287, "covCFC": 237, "covCBW": 15824, "covPFC": 10337, "covPBW": 32678, "covP2C": 10}, {"company": "SC", "ip": "192.168.22.248", "serial": "9146R310002", "name": "IM C2510(192.168.22.2)", "start": "2026-07-17", "cFC": 78, "cBW": 36743, "c2C": 0, "pFC": 361, "pBW": 63649, "p2C": 2, "total": 100833, "sA3": 1, "sOth": 100735, "dA3": 0, "dOth": 48, "scFC": 17938, "scBW": 16942, "covCFC": 1198, "covCBW": 110676, "covPFC": 4447, "covPBW": 244816, "covP2C": 10}, {"company": "UZ", "ip": "192.168.5.245", "serial": "9146R110002", "name": "IM C2510(192.168.5.245)", "start": "2026-07-17", "cFC": 59, "cBW": 9321, "c2C": 0, "pFC": 1887, "pBW": 35613, "p2C": 11, "total": 46891, "sA3": 135, "sOth": 40341, "dA3": 25, "dOth": 3090, "scFC": 4397, "scBW": 1050, "covCFC": 713, "covCBW": 30833, "covPFC": 66931, "covPBW": 98804, "covP2C": 33}, {"company": "SS", "ip": "192.168.3.245", "serial": "9146R410061", "name": "IM C2510(192.168.3.245)", "start": "2026-07-17", "cFC": 8, "cBW": 10262, "c2C": 0, "pFC": 558, "pBW": 53985, "p2C": 0, "total": 64813, "sA3": 243, "sOth": 60135, "dA3": 2, "dOth": 2092, "scFC": 3325, "scBW": 3131, "covCFC": 128, "covCBW": 24346, "covPFC": 5585, "covPBW": 191093, "covP2C": 0}, {"company": "SS", "ip": "192.168.4.245", "serial": "9146R410053", "name": "IM C2510(192.168.4.245)", "start": "2026-07-17", "cFC": 84, "cBW": 5015, "c2C": 0, "pFC": 2367, "pBW": 22841, "p2C": 12, "total": 30319, "sA3": 31, "sOth": 21401, "dA3": 0, "dOth": 4428, "scFC": 834, "scBW": 404, "covCFC": 1272, "covCBW": 18246, "covPFC": 80236, "covPBW": 137171, "covP2C": 88}, {"company": "SS", "ip": "192.168.7.244", "serial": "9146R410016", "name": "IM C2510(192.168.7.244)", "start": "2026-07-17", "cFC": 122, "cBW": 656, "c2C": 0, "pFC": 1833, "pBW": 8218, "p2C": 16, "total": 10845, "sA3": 39, "sOth": 9821, "dA3": 0, "dOth": 473, "scFC": 2426, "scBW": 535, "covCFC": 3981, "covCBW": 1520, "covPFC": 39671, "covPBW": 29059, "covP2C": 65}, {"company": "SS", "ip": "192.168.7.245", "serial": "9146R410056", "name": "IM C2510(192.168.7.245)", "start": "2026-07-17", "cFC": 21, "cBW": 1629, "c2C": 0, "pFC": 480, "pBW": 5700, "p2C": 0, "total": 7830, "sA3": 57, "sOth": 5062, "dA3": 0, "dOth": 1327, "scFC": 703, "scBW": 347, "covCFC": 101, "covCBW": 6453, "covPFC": 13300, "covPBW": 30618, "covP2C": 0}];
+const DATA_DATE = new Date(2026,11,9);
+const DPM = 365/12;
+const MONTHS = [
+  ["ก.ค. 69 (ทดสอบ)", new Date(2026,6,1), new Date(2026,6,31)],
+  ["ส.ค. 69", new Date(2026,7,1), new Date(2026,7,31)],
+  ["ก.ย. 69", new Date(2026,8,1), new Date(2026,8,30)],
+  ["ต.ค. 69", new Date(2026,9,1), new Date(2026,9,31)],
+  ["พ.ย. 69", new Date(2026,10,1), new Date(2026,10,30)],
+  ["ธ.ค. 69 (1–9)", new Date(2026,11,1), new Date(2026,11,31)],
+];
+const COMPANIES = ["SC","UZ","SS"];
+const DAY = 86400000;
+let filter = "ALL";
+
+const css = n => getComputedStyle(document.querySelector('.viz-root')).getPropertyValue(n).trim();
+const compColor = c => css({SC:'--series-1',UZ:'--series-2',SS:'--series-3'}[c]);
+const f0 = v => Math.round(v).toLocaleString('en-US');
+const f2 = v => v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const fB = v => '฿' + Math.round(v).toLocaleString('en-US');
+
+function params(){
+  const g = id => parseFloat(document.getElementById(id).value);
+  return {rBW: g('rBW')||0, rC: g('rC')||0, buf: (g('buf')||0)/100, paper: g('paper')||0, free: Math.max(0,g('free')||0)};
+}
+function calc(m,p){
+  const start = new Date(m.start+'T00:00:00');
+  const days = Math.round((DATA_DATE-start)/DAY)+1;
+  const bw = m.cBW+m.pBW, col = m.cFC+m.c2C+m.pFC+m.p2C, pages = bw+col;
+  const sheets = m.sA3+m.sOth+m.dA3+m.dOth;
+  const copier = m.cFC+m.cBW+m.c2C, printer = m.pFC+m.pBW+m.p2C;
+  const k = DPM/days;
+  const bwM = bw*k, colM = col*k, pagesM = pages*k, sheetsM = sheets*k;
+  const costM = bwM*p.rBW + colM*p.rC;
+  const monthly = MONTHS.map(([_,s,e])=>{
+    const d = Math.max(0, Math.round((Math.min(e,DATA_DATE)-Math.max(s,start))/DAY)+1);
+    return pages/days*d;
+  });
+  const gross = bw*p.rBW+col*p.rC;
+  const freePages = Math.min(pages, p.free);
+  const freeBW = pages? freePages*bw/pages : 0, freeCol = pages? freePages*col/pages : 0;
+  const freeValue = freeBW*p.rBW + freeCol*p.rC;
+  return {...m, days, bw, col, pages, sheets, copier, printer,
+    costToDate: gross, freePages, freeBW, freeCol, freeValue, netToDate: gross-freeValue,
+    bwM, colM, pagesM, sheetsM, costM, copierM: copier*k, printerM: printer*k,
+    pagesY: pagesM*12, costY: costM*12,
+    pagesMB: pagesM*(1+p.buf), costMB: costM*(1+p.buf),
+    pagesYB: pagesM*12*(1+p.buf), costYB: costM*12*(1+p.buf),
+    reamsYB: sheetsM*12*(1+p.buf)/500, monthly};
+}
+const sum = (arr,k) => arr.reduce((a,r)=>a+r[k],0);
+
+function renderChips(){
+  const el = document.getElementById('chips'); el.innerHTML='';
+  ["ALL",...COMPANIES].forEach(c=>{
+    const b=document.createElement('button'); b.className='chip'+(filter===c?' on':'');
+    b.textContent = c==="ALL"?"ทั้งหมด":c; b.onclick=()=>{filter=c;render();}; el.appendChild(b);
+  });
+}
+
+let ch1, ch2;
+function render(){
+  renderChips();
+  const p = params();
+  const all = DATA.map(m=>calc(m,p));
+  const rows = all.filter(r=>filter==="ALL"||r.company===filter);
+  const top = all.reduce((a,b)=>a.pages>b.pages?a:b);
+  const scope = filter==="ALL"?"ทั้ง 9 เครื่อง":`บริษัท ${filter} (${rows.length} เครื่อง)`;
+  const paperTxt = p.paper? ` • ค่ากระดาษ ≈ ${fB(sum(rows,'reamsYB')*p.paper)}/ปี` : '';
+  document.getElementById('kpis').innerHTML = `
+    <div class="kpi hl"><div class="l">งบต่อเดือนที่แนะนำ (รวมเผื่อ ${Math.round(p.buf*100)}%)</div><div class="v">${fB(sum(rows,'costMB'))}</div><div class="s">${scope}</div></div>
+    <div class="kpi hl"><div class="l">งบต่อปีที่แนะนำ (รวมเผื่อ ${Math.round(p.buf*100)}%)</div><div class="v">${fB(sum(rows,'costYB'))}</div><div class="s">ยังไม่เผื่อ ${fB(sum(rows,'costY'))}/ปี</div></div>
+    <div class="kpi"><div class="l">เฉลี่ยหน้าต่อเดือน</div><div class="v">${f0(sum(rows,'pagesM'))}</div><div class="s">รวมเผื่อ ${f0(sum(rows,'pagesMB'))} หน้า</div></div>
+    <div class="kpi"><div class="l">พิมพ์สะสมถึง 09/12/2026</div><div class="v">${f0(sum(rows,'pages'))}</div><div class="s">หน้า • กระดาษ ${f0(sum(rows,'sheets'))} แผ่น</div></div>
+    <div class="kpi"><div class="l">ค่าพิมพ์สะสมที่ต้องจ่ายจริง (หักหน้าฟรีแล้ว)</div><div class="v">${fB(sum(rows,'netToDate'))}</div><div class="s">ก่อนหัก ${fB(sum(rows,'costToDate'))} • ฟรี ${f0(sum(rows,'freePages'))} หน้า = −${fB(sum(rows,'freeValue'))}</div></div>
+    <div class="kpi"><div class="l">กระดาษต่อปี (รวมเผื่อ)</div><div class="v">${f0(sum(rows,'reamsYB'))} รีม</div><div class="s">≈ ${f0(sum(rows,'reamsYB')/12)} รีม/เดือน${paperTxt}</div></div>`;
+
+  // company table
+  const comps = COMPANIES.filter(c=>filter==="ALL"||c===filter).map(c=>{
+    const rs = all.filter(r=>r.company===c);
+    const o={company:c,n:rs.length};
+    ['pages','sheets','costToDate','freeValue','netToDate','pagesM','costM','pagesY','costY','pagesMB','costMB','pagesYB','costYB','reamsYB'].forEach(k=>o[k]=sum(rs,k));
+    return o;
+  });
+  const hdr = `<tr><th>บริษัท</th><th>เครื่อง</th><th>รวมหน้าสะสม</th><th>แผ่นสะสม</th><th>ค่าพิมพ์สะสม (ก่อนหัก)</th><th>หักหน้าฟรี</th><th>ต้องจ่ายสะสม</th><th>หน้า/เดือน</th><th>บาท/เดือน</th><th>หน้า/ปี</th><th>บาท/ปี</th><th class="buf">หน้า/เดือน +เผื่อ</th><th class="buf">บาท/เดือน +เผื่อ</th><th class="buf">บาท/ปี +เผื่อ</th><th class="buf">รีม/ปี +เผื่อ</th></tr>`;
+  const line = (o,cls='')=>`<tr class="${cls}"><td>${o.company in {SC:1,UZ:1,SS:1}?`<span class="dot" style="background:${compColor(o.company)}"></span>`:''}${o.company}</td><td>${o.n}</td><td>${f0(o.pages)}</td><td>${f0(o.sheets)}</td><td>${f2(o.costToDate)}</td><td>−${f2(o.freeValue)}</td><td><b>${f2(o.netToDate)}</b></td><td>${f0(o.pagesM)}</td><td>${f2(o.costM)}</td><td>${f0(o.pagesY)}</td><td>${f2(o.costY)}</td><td class="buf">${f0(o.pagesMB)}</td><td class="buf">${f2(o.costMB)}</td><td class="buf">${f2(o.costYB)}</td><td class="buf">${f0(o.reamsYB)}</td></tr>`;
+  const tot={company:'รวม',n:0}; ['n','pages','sheets','costToDate','freeValue','netToDate','pagesM','costM','pagesY','costY','pagesMB','costMB','pagesYB','costYB','reamsYB'].forEach(k=>tot[k]=comps.reduce((a,c)=>a+c[k],0));
+  document.getElementById('tComp').innerHTML = hdr + comps.map(o=>line(o)).join('') + (comps.length>1?line(tot,'tot'):'');
+
+  // machine table
+  const mh = `<tr><th>บริษัท</th><th class="l">IP</th><th>ขาวดำ (หน้า)</th><th>สี (หน้า)</th><th>รวมหน้า</th><th>แผ่น</th><th>% ของทั้งหมด</th><th>ค่าพิมพ์สะสม (ก่อนหัก)</th><th>หน้าฟรี (ขาวดำ / สี)</th><th>หักหน้าฟรี</th><th>ต้องจ่ายสะสม</th><th>หน้า/เดือน</th><th>บาท/เดือน</th><th class="buf">บาท/เดือน +เผื่อ</th><th class="buf">บาท/ปี +เผื่อ</th></tr>`;
+  const totalAll = sum(all,'pages');
+  const mr = rows.map(r=>`<tr><td><span class="dot" style="background:${compColor(r.company)}"></span>${r.company}</td><td class="l">${r.ip}</td><td>${f0(r.bw)}</td><td>${f0(r.col)}</td><td>${f0(r.pages)}</td><td>${f0(r.sheets)}</td><td>${(r.pages/totalAll*100).toFixed(1)}%</td><td>${f2(r.costToDate)}</td><td>${f0(r.freePages)} (${f0(r.freeBW)} / ${f0(r.freeCol)})</td><td>−${f2(r.freeValue)}</td><td><b>${f2(r.netToDate)}</b></td><td>${f0(r.pagesM)}</td><td>${f2(r.costM)}</td><td class="buf">${f2(r.costMB)}</td><td class="buf">${f2(r.costYB)}</td></tr>`).join('');
+  const mt = `<tr class="tot"><td>รวม</td><td></td><td>${f0(sum(rows,'bw'))}</td><td>${f0(sum(rows,'col'))}</td><td>${f0(sum(rows,'pages'))}</td><td>${f0(sum(rows,'sheets'))}</td><td>${(sum(rows,'pages')/totalAll*100).toFixed(1)}%</td><td>${f2(sum(rows,'costToDate'))}</td><td>${f0(sum(rows,'freePages'))} (${f0(sum(rows,'freeBW'))} / ${f0(sum(rows,'freeCol'))})</td><td>−${f2(sum(rows,'freeValue'))}</td><td>${f2(sum(rows,'netToDate'))}</td><td>${f0(sum(rows,'pagesM'))}</td><td>${f2(sum(rows,'costM'))}</td><td class="buf">${f2(sum(rows,'costMB'))}</td><td class="buf">${f2(sum(rows,'costYB'))}</td></tr>`;
+  document.getElementById('tMach').innerHTML = mh+mr+mt;
+
+  // monthly table
+  const moh = `<tr><th>บริษัท</th><th class="l">IP</th>${MONTHS.map(m=>`<th>${m[0]}</th>`).join('')}<th>รวม</th></tr>`;
+  const mor = rows.map(r=>`<tr><td>${r.company}</td><td class="l">${r.ip}</td>${r.monthly.map(v=>`<td>${f0(v)}</td>`).join('')}<td>${f0(r.pages)}</td></tr>`).join('');
+  const mot = `<tr class="tot"><td>รวม</td><td></td>${MONTHS.map((_,i)=>`<td>${f0(rows.reduce((a,r)=>a+r.monthly[i],0))}</td>`).join('')}<td>${f0(sum(rows,'pages'))}</td></tr>`;
+  document.getElementById('tMonth').innerHTML = moh+mor+mot;
+
+  drawCharts(rows);
+}
+
+function drawCharts(rows){
+  const tp=css('--text-primary'), ts=css('--text-secondary'), gr=css('--grid'), sf=css('--surface-1');
+  Chart.defaults.font.family = getComputedStyle(document.querySelector('.viz-root')).fontFamily;
+  Chart.defaults.color = ts;
+  const sorted=[...rows].sort((a,b)=>b.costYB-a.costYB);
+  const comps=[...new Set(sorted.map(r=>r.company))];
+  document.getElementById('lg1').innerHTML = comps.map(c=>`<span><span class="dot" style="background:${compColor(c)}"></span>${c}</span>`).join('');
+  const tip = {backgroundColor:sf,titleColor:tp,bodyColor:tp,borderColor:css('--border'),borderWidth:1,padding:10};
+  ch1 && ch1.destroy();
+  ch1 = new Chart(document.getElementById('c1'),{type:'bar',
+    data:{labels:sorted.map(r=>r.ip),datasets:[{data:sorted.map(r=>r.costYB),backgroundColor:sorted.map(r=>compColor(r.company)),borderRadius:4,borderSkipped:'start',barPercentage:0.7,categoryPercentage:0.9}]},
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{...tip,callbacks:{label:c=>{const r=sorted[c.dataIndex];return [` งบ/ปี +เผื่อ: ${fB(r.costYB)}`,` งบ/เดือน +เผื่อ: ${fB(r.costMB)}`,` บริษัท: ${r.company}`];}}}},
+      scales:{x:{grid:{color:gr},border:{display:false},ticks:{callback:v=>'฿'+(v/1000)+'k'}},y:{grid:{display:false},border:{color:gr},ticks:{color:tp}}}}});
+  const c1=css('--series-1'), c2=css('--series-2');
+  document.getElementById('lg2').innerHTML = `<span><span class="dot" style="background:${c1}"></span>สั่งพิมพ์ (Printer)</span><span><span class="dot" style="background:${c2}"></span>ถ่ายเอกสาร (Copier)</span>`;
+  const s2=[...rows].sort((a,b)=>b.pagesM-a.pagesM);
+  ch2 && ch2.destroy();
+  ch2 = new Chart(document.getElementById('c2'),{type:'bar',
+    data:{labels:s2.map(r=>r.ip),datasets:[
+      {label:'สั่งพิมพ์',data:s2.map(r=>r.printerM),backgroundColor:c1,borderColor:sf,borderWidth:{right:2},borderSkipped:false},
+      {label:'ถ่ายเอกสาร',data:s2.map(r=>r.copierM),backgroundColor:c2,borderRadius:{topRight:4,bottomRight:4},borderSkipped:false}]},
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{...tip,mode:'index',callbacks:{label:c=>` ${c.dataset.label}: ${f0(c.raw)} หน้า/เดือน`,footer:it=>`รวม ${f0(it.reduce((a,b)=>a+b.raw,0))} หน้า/เดือน`}}},
+      scales:{x:{stacked:true,grid:{color:gr},border:{display:false},ticks:{callback:v=>(v/1000)+'k'}},y:{stacked:true,grid:{display:false},border:{color:gr},ticks:{color:tp}}}}});
+}
+
+['rBW','rC','buf','paper'].forEach(id=>document.getElementById(id).addEventListener('input',render));
+window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change',render);
+render();
+</script>
+</body>
+</html>
